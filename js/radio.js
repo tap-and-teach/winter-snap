@@ -1,4 +1,4 @@
-// Настоящее онлайн рождественское радио Winter Snap! (SomaFM — бесплатно, без рекламы, HTTPS)
+// Настоящее онлайн рождественское радио Winter Snap! (181.fm — бесплатно, HTTPS, стабильно работает без VPN)
 // Плюс встроенная резервная музыкальная шкатулка (Web Audio API), если поток недоступен или нет интернета.
 
 const STORAGE_VOL_KEY = 'winter_snap_radio_vol';
@@ -6,39 +6,39 @@ const STORAGE_TRACK_KEY = 'winter_snap_radio_track';
 
 export const RADIO_STATIONS = [
   {
-    id: 'christmas-lounge',
-    title: 'Christmas Lounge',
+    id: 'classic-christmas',
+    title: 'Classic Christmas',
     type: 'stream',
     urls: [
-      'https://ice2.somafm.com/christmas-128-mp3',
-      'https://ice1.somafm.com/christmas-128-mp3',
+      'https://listen.181fm.com/181-xtraditional_128k.mp3',
+      'https://listen.181fm.com/181-xstandards_128k.mp3',
     ],
   },
   {
-    id: 'jolly-soul',
-    title: "Jolly Ol' Soul",
+    id: 'xmas-standards',
+    title: 'Christmas Jazz',
     type: 'stream',
     urls: [
-      'https://ice4.somafm.com/jollysoul-128-mp3',
-      'https://ice1.somafm.com/jollysoul-128-mp3',
+      'https://listen.181fm.com/181-xstandards_128k.mp3',
+      'https://listen.181fm.com/181-xsmooth_128k.mp3',
     ],
   },
   {
-    id: 'xmas-frisko',
-    title: 'Xmas in Frisko',
+    id: 'smooth-christmas',
+    title: 'Smooth Christmas',
     type: 'stream',
     urls: [
-      'https://ice2.somafm.com/xmasinfrisko-128-mp3',
-      'https://ice1.somafm.com/xmasinfrisko-128-mp3',
+      'https://listen.181fm.com/181-xsmooth_128k.mp3',
+      'https://listen.181fm.com/181-xtraditional_128k.mp3',
     ],
   },
   {
-    id: 'xmas-rocks',
-    title: 'Christmas Rocks',
+    id: 'xmas-oldies',
+    title: 'Holiday Oldies',
     type: 'stream',
     urls: [
-      'https://ice2.somafm.com/xmasrocks-128-mp3',
-      'https://ice1.somafm.com/xmasrocks-128-mp3',
+      'https://listen.181fm.com/181-xoldies_128k.mp3',
+      'https://listen.181fm.com/181-xtraditional_128k.mp3',
     ],
   },
   {
@@ -130,7 +130,9 @@ let onStateChange = null;
 
 let volume = (() => {
   try {
-    const saved = Number(localStorage.getItem(STORAGE_VOL_KEY));
+    const raw = localStorage.getItem(STORAGE_VOL_KEY);
+    if (raw === null || raw === '') return 0.25;
+    const saved = Number(raw);
     return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 0.25;
   } catch {
     return 0.25;
