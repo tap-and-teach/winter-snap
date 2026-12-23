@@ -107,7 +107,7 @@ function updateTopbarLocale(screenName) {
   $('btn-leave-label').textContent = en ? 'Leave' : 'Выйти';
   $('btn-host-finish').style.display = screenName === 'game' && isHost() ? '' : 'none';
   const fbLbl = $('btn-feedback-label');
-  if (fbLbl) fbLbl.textContent = en ? 'Feedback' : 'Оставить фидбэк';
+  if (fbLbl) fbLbl.textContent = 'Feedback';
   updateMuteBtn(en);
 }
 
