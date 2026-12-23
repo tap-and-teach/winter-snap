@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "rooms": {
+      ".read": false,
+      ".write": false,
+      "$code": {
+        ".read": "$code.matches(/^[A-Z0-9]{4,6}$/)",
+        ".write": "$code.matches(/^[A-Z0-9]{4,6}$/)",
+        "meta": {
+          "settings": {
+            "deckSize": {
+              ".validate": "newData.val() === 24 || newData.val() === 36 || newData.val() === 48"
+            }
+          }
+        },
+        "players": {
+          "$slot": {
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+            }
+          }
+        }
+      }
+    },
+    "feedback": {
+      ".read": false,
+      "$entry": {
+        ".write": "newData.hasChildren(['message', 'ts'])"
+      }
+    }
+  }
+}

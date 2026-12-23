@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Winter Snap! — Holiday Card Duel</title>
+  <link rel="stylesheet" href="styles/theme.css" />
+  <link rel="stylesheet" href="styles/table.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="mode-lobby">
+  <!-- Театральный 2.5D задний фон (заснеженный рождественский Лондон) -->
+  <div class="scene-backdrop" id="scene-backdrop" aria-hidden="true"></div>
+
+  <!-- Двухслойный падающий снег -->
+  <div class="snow-layer" id="snow-layer-back" aria-hidden="true"></div>
+  <div class="snow-layer front" id="snow-layer-front" aria-hidden="true"></div>
+
+  <!-- Компактное рождественское радио (левый верхний угол) -->
+  <aside id="radio-widget" class="radio-widget" aria-label="Christmas Radio">
+    <button id="btn-radio-toggle" class="radio-icon-btn" type="button" title="Christmas Radio: Play / Pause">
+      <span id="radio-toggle-icon" data-icon="music" data-size="16"></span>
+    </button>
+    <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span id="radio-track-name" class="radio-track-name">Silent Night</span>
+    <button id="btn-radio-next" class="radio-icon-btn subtle" type="button" title="Next track">
+      <span data-icon="skipNext" data-size="13"></span>
+    </button>
+    <input id="radio-volume" class="radio-volume" type="range" min="0" max="100" step="1" value="20" aria-label="Radio volume" />
+    <span id="radio-vol-pct" class="radio-vol-pct">20%</span>
+  </aside>
+
+  <!-- Кнопка фидбэка для учителей (правый верхний угол) -->
+  <button id="btn-feedback" class="feedback-fab" type="button">
+    <span data-icon="message" data-size="15"></span>
+    <span id="btn-feedback-label">Оставить фидбэк</span>
+  </button>
+
+  <div class="app-shell">
+    <!-- Верхняя панель -->
+    <header class="topbar">
+      <div class="brand">
+        <span data-icon="snowflake" data-size="22"></span>
+        <span>Winter Snap!</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="backend-badge" class="badge-pill">Online</span>
+        <span id="room-pill" class="badge-pill" style="display:none"></span>
+        <button id="btn-mute" class="icon-btn" type="button"></button>
+        <button id="btn-host-finish" class="icon-btn" type="button" style="display:none">
+          <span data-icon="stop" data-size="14"></span>
+          <span>End Game</span>
+        </button>
+        <button id="btn-leave" class="icon-btn" type="button" style="display:none">
+          <span data-icon="logout" data-size="15"></span>
+          <span id="btn-leave-label">Выйти</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Тост уведомлений -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- ЭКРАН 1: ВХОД (на русском) -->
+    <section id="screen-entry" class="screen active">
+      <div class="panel">
+        <h1 class="hero-title">Winter Snap!</h1>
+        <p class="hero-sub">
+          Новогодняя карточная дуэль по английскому языку по мотивам «Гарри Поттера» и «Один дома».<br />
+          Введите имя, создайте комнату или зайдите по приглашению!
+        </p>
+
+        <label class="field-label" for="input-name">Твоё имя</label>
+        <input id="input-name" class="input" type="text" maxlength="24" placeholder="Например: Анна или Максим" autocomplete="nickname" />
+
+        <div style="margin-top: 16px;">
+          <button id="btn-create" class="btn btn-gold full" type="button">
+            <span data-icon="sparkle" data-size="17"></span>
+            <span>Создать комнату</span>
+          </button>
+        </div>
+
+        <div class="divider">или войти по коду</div>
+
+        <div class="row">
+          <input id="input-code" class="input code" type="text" maxlength="6" placeholder="HP42" />
+          <button id="btn-join" class="btn btn-crimson" type="button" style="min-width: 120px;">Войти</button>
+        </div>
+
+        <div id="entry-error" class="error-msg"></div>
+        <p id="mode-hint" class="hint-note"></p>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 2: ЛОББИ И НАСТРОЙКИ КОМНАТЫ (на русском) -->
+    <section id="screen-lobby" class="screen">
+      <div class="panel wide">
+        <div class="lobby-header">
+          <div>
+            <div class="field-label" style="margin-bottom: 4px;">Код комнаты</div>
+            <div id="lobby-code" class="room-code-big">----</div>
+          </div>
+          <div class="row" style="flex-wrap: wrap;">
+            <button id="btn-copy-link" class="btn btn-ghost" type="button">
+              <span data-icon="link" data-size="16"></span>
+              <span>Скопировать ссылку</span>
+            </button>
+            <button id="btn-copy-code" class="btn btn-ghost" type="button">
+              <span data-icon="copy" data-size="16"></span>
+              <span>Код</span>
+            </button>
+            <button id="btn-add-bot" class="btn btn-ghost" type="button" style="display:none">
+              <span data-icon="bot" data-size="16"></span>
+              <span>С ботом</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="players-row">
+          <div id="slot-p1" class="player-slot">
+            <span class="status-dot" id="dot-p1"></span>
+            <div class="slot-meta">
+              <div class="slot-role">Хост (Учитель)</div>
+              <div id="name-p1" class="slot-name">Ожидание…</div>
+            </div>
+          </div>
+          <div id="slot-p2" class="player-slot">
+            <span class="status-dot" id="dot-p2"></span>
+            <div class="slot-meta">
+              <div class="slot-role">Игрок 2</div>
+              <div id="name-p2" class="slot-name">Ждём соперника…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Режим -->
+        <div class="settings-group">
+          <span class="field-label">Режим игры</span>
+          <div class="seg-row">
+            <button class="seg-btn active" type="button" data-setting="mode" data-value="classic">
+              <span data-icon="bolt" data-size="16"></span>
+              <span>Классика (Snap!)</span>
+            </button>
+            <button class="seg-btn" type="button" disabled title="Этап 2">
+              <span data-icon="shield" data-size="16"></span>
+              <span>Дуэль (скоро)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Формат -->
+        <div class="settings-group">
+          <span class="field-label">Формат</span>
+          <div class="seg-row">
+            <button class="seg-btn" type="button" data-setting="format" data-value="fun">
+              <span data-icon="image" data-size="16"></span>
+              <span>Без учёбы (только картинки)</span>
+            </button>
+            <button class="seg-btn" type="button" data-setting="format" data-value="study">
+              <span data-icon="book" data-size="16"></span>
+              <span>Учебный (EN + проверка)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Настройки учебного режима -->
+        <div id="study-settings" class="study-box">
+          <div class="settings-group">
+            <span class="field-label">Уровень слов</span>
+            <div class="seg-row">
+              <button class="seg-btn" type="button" data-setting="level" data-value="A1">A1</button>
+              <button class="seg-btn" type="button" data-setting="level" data-value="A2">A2</button>
+              <button class="seg-btn" type="button" data-setting="level" data-value="B1">B1</button>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <span class="field-label">Проверка слова (только для карточек со словами)</span>
+            <div class="seg-row">
+              <button class="seg-btn" type="button" data-setting="quizType" data-value="oral">
+                <span data-icon="mic" data-size="16"></span>
+                <span>Устно (Учитель)</span>
+              </button>
+              <button class="seg-btn" type="button" data-setting="quizType" data-value="choice">
+                <span data-icon="check" data-size="16"></span>
+                <span>4 варианта (Таймер)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-group" style="margin-bottom:0">
+            <span class="field-label">Состав колоды</span>
+            <div class="seg-row">
+              <button class="seg-btn" type="button" data-setting="cardView" data-value="combined">
+                <span data-icon="cards" data-size="16"></span>
+                <span>Смешанная</span>
+              </button>
+              <button class="seg-btn" type="button" data-setting="cardView" data-value="word-only">
+                <span data-icon="type" data-size="16"></span>
+                <span>Только слова</span>
+              </button>
+              <button class="seg-btn" type="button" data-setting="cardView" data-value="word-image">
+                <span data-icon="image" data-size="16"></span>
+                <span>Слова с картинками</span>
+              </button>
+            </div>
+            <p id="card-view-hint" class="hint-note" style="margin-top:8px; text-align:left; font-size:12px;"></p>
+          </div>
+        </div>
+
+        <!-- Длина партии -->
+        <div class="settings-group">
+          <span class="field-label">Длина партии</span>
+          <div class="seg-row">
+            <button class="seg-btn" type="button" data-setting="deckSize" data-value="24">Короткий (24)</button>
+            <button class="seg-btn" type="button" data-setting="deckSize" data-value="36">Средний (36)</button>
+            <button class="seg-btn" type="button" data-setting="deckSize" data-value="48">Длинный (48)</button>
+          </div>
+        </div>
+
+        <!-- Пауза на паре -->
+        <div class="settings-group">
+          <span class="field-label">Пауза при совпадении (паре)</span>
+          <div class="seg-row">
+            <button class="seg-btn" type="button" data-setting="pauseOnMatch" data-value="false">Нет (классика)</button>
+            <button class="seg-btn" type="button" data-setting="pauseOnMatch" data-value="true">Да (ждать SNAP!)</button>
+          </div>
+        </div>
+
+        <!-- Наборы карточек -->
+        <div class="settings-group">
+          <span class="field-label">Наборы карточек</span>
+          <div id="pack-grid" class="pack-grid"></div>
+        </div>
+
+        <button id="btn-start" class="btn btn-gold full" type="button" style="margin-top: 8px; font-size: 17px; padding: 15px;">
+          <span data-icon="play" data-size="17"></span>
+          <span>Начать игру</span>
+        </button>
+        <p id="lobby-note" class="hint-note"></p>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 3: НАСТОЯЩИЙ 3D-СТОЛ (Three.js диорама, 100% английский UI!) -->
+    <section id="screen-game" class="screen">
+      <!-- Полноэкранный WebGL 3D-стол -->
+      <canvas id="table3d-canvas" class="table3d-canvas" aria-label="3D Holiday Card Table"></canvas>
+
+      <!-- Парящий HUD поверх 3D-стола (драг по столу остаётся свободным!) -->
+      <div class="game-hud">
+        <!-- Верхняя полоса: одна цельная капсула соперника + банк -->
+        <div class="hud-top-row">
+          <div class="hud-left-cluster">
+            <div id="opp-badge" class="player-capsule">
+              <div id="opp-avatar" class="seat-avatar">O</div>
+              <div class="seat-info">
+                <div id="opp-name" class="seat-name">Opponent</div>
+                <div id="opp-stats" class="seat-sub">Cards: 0</div>
+              </div>
+              <span class="capsule-divider" aria-hidden="true"></span>
+              <div class="capsule-deck-info" aria-hidden="true">
+                <div class="card-back-stack mini"><span data-icon="snowflake" data-size="14"></span></div>
+                <div class="deck-count-text">
+                  <span id="opp-deck-count">0</span>
+                  <small>left</small>
+                </div>
+              </div>
+            </div>
+            <div id="bank-pill" class="bank-pill">Pot: 0 cards</div>
+          </div>
+        </div>
+
+        <!-- Резервный 2D-контейнер карт (показывается ТОЛЬКО если WebGL недоступен) -->
+        <div id="fallback-arena" class="fallback-arena" style="display:none">
+          <div class="piles-row">
+            <div class="pile-slot">
+              <span id="opp-pile-label" class="pile-label">Opponent</span>
+              <div id="opp-pile" class="card-slot">
+                <span class="empty-slot-text">Empty</span>
+              </div>
+            </div>
+            <div class="pile-slot">
+              <span id="me-pile-label" class="pile-label">Your pile</span>
+              <div id="me-pile" class="card-slot">
+                <span class="empty-slot-text">Empty</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижняя полоса: одна цельная капсула игрока НАД отдельной кнопкой SNAP! -->
+        <div class="hud-bottom-stack">
+          <div id="me-badge" class="player-capsule me-capsule">
+            <div id="me-avatar" class="seat-avatar">Y</div>
+            <div class="seat-info">
+              <div id="me-name" class="seat-name">You</div>
+              <div id="me-stats" class="seat-sub">Cards: 0</div>
+            </div>
+            <span class="capsule-divider" aria-hidden="true"></span>
+            <button id="btn-flip" class="deck-btn capsule-flip-btn" type="button" title="Flip card (Enter / E / ↑)">
+              <div class="card-back-stack mini"><span data-icon="snowflake" data-size="16"></span></div>
+              <div class="deck-count-text">
+                <span id="me-deck-count">0 cards</span>
+                <small id="me-deck-sub">Click to flip</small>
+              </div>
+            </button>
+            <div id="turn-pill" class="turn-pill">Your turn</div>
+          </div>
+
+          <button id="btn-snap" class="snap-btn standalone-snap" type="button">
+            <span class="snap-emblem" data-icon="snapCrest" data-size="24"></span>
+            <span class="snap-label">SNAP!</span>
+          </button>
+
+          <div class="hotkeys-hint">
+            Keys: <strong>Enter</strong> / <strong>E</strong> / <strong>↑</strong> — flip card &nbsp;•&nbsp; <strong>Space</strong> — SNAP! &nbsp;•&nbsp; Drag — orbit &nbsp;•&nbsp; Scroll — zoom
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 5: ФИНАЛ (на английском) -->
+    <section id="screen-finish" class="screen">
+      <div class="panel">
+        <div style="text-align:center; color: var(--gold-bright); margin-bottom: 6px;">
+          <span data-icon="trophy" data-size="40"></span>
+        </div>
+        <h2 id="finish-title" class="hero-title" style="font-size: 34px;">Victory!</h2>
+        <p id="finish-sub" class="hero-sub">Great holiday match!</p>
+
+        <div class="stats-grid">
+          <div id="stat-p1" class="stat-card">
+            <div id="stat-p1-name" class="slot-name" style="justify-content:center">Player 1</div>
+            <div id="stat-p1-body"></div>
+          </div>
+          <div id="stat-p2" class="stat-card">
+            <div id="stat-p2-name" class="slot-name" style="justify-content:center">Player 2</div>
+            <div id="stat-p2-body"></div>
+          </div>
+        </div>
+
+        <div class="row" style="flex-wrap: wrap;">
+          <button id="btn-rematch" class="btn btn-gold" type="button" style="flex:1">
+            <span data-icon="refresh" data-size="16"></span>
+            <span>Play Again</span>
+          </button>
+          <button id="btn-back-lobby" class="btn btn-ghost" type="button" style="flex:1">
+            <span data-icon="sliders" data-size="16"></span>
+            <span>Back to Lobby</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ЭКРАН 4: ОВЕРЛЕЙ ПРОВЕРКИ ПЕРЕВОДА (English UI, Russian ONLY for the word translation!) -->
+  <div id="overlay-quiz" class="overlay" role="dialog" aria-modal="true">
+    <div class="quiz-card">
+      <div id="quiz-winner-badge" class="quiz-badge">SNAP!</div>
+      <div id="quiz-art" class="quiz-art"></div>
+      <div id="quiz-word" class="quiz-word">Magic letter</div>
+      <p id="quiz-question" class="quiz-question">How do you translate this word?</p>
+      <div id="quiz-translation" class="quiz-translation" style="display:none"></div>
+
+      <div id="quiz-timer-wrap" class="quiz-timer-bar" style="display:none">
+        <div id="quiz-timer-fill" class="quiz-timer-fill"></div>
+      </div>
+
+      <div id="quiz-options" class="quiz-options" style="display:none"></div>
+      <div id="quiz-controls" class="quiz-actions"></div>
+      <p id="quiz-wait-note" class="hint-note" style="margin-top:10px; display:none"></p>
+    </div>
+  </div>
+
+  <!-- Оверлей обратной связи для учителей и коллег -->
+  <div id="overlay-feedback" class="overlay" role="dialog" aria-modal="true">
+    <div class="fb-card">
+      <button id="btn-fb-close" class="fb-close" type="button" aria-label="Close">
+        <span data-icon="cross" data-size="16"></span>
+      </button>
+      <div class="fb-header">
+        <span class="fb-icon-wrap" data-icon="message" data-size="20"></span>
+        <h3 id="fb-title">Оставить фидбэк</h3>
+      </div>
+      <p id="fb-sub" class="fb-sub">Поделитесь впечатлением, найдите ошибку или предложите новую тему / механику для уроков!</p>
+
+      <div class="fb-row-types">
+        <button class="fb-type-btn active" type="button" data-fb-type="idea">Идея</button>
+        <button class="fb-type-btn" type="button" data-fb-type="review">Отзыв</button>
+        <button class="fb-type-btn" type="button" data-fb-type="bug">Ошибка</button>
+      </div>
+
+      <div class="fb-stars" id="fb-stars" aria-label="Rating">
+        <button type="button" class="fb-star active" data-fb-star="1"><span data-icon="starFill" data-size="22"></span></button>
+        <button type="button" class="fb-star active" data-fb-star="2"><span data-icon="starFill" data-size="22"></span></button>
+        <button type="button" class="fb-star active" data-fb-star="3"><span data-icon="starFill" data-size="22"></span></button>
+        <button type="button" class="fb-star active" data-fb-star="4"><span data-icon="starFill" data-size="22"></span></button>
+        <button type="button" class="fb-star active" data-fb-star="5"><span data-icon="starFill" data-size="22"></span></button>
+      </div>
+
+      <input id="fb-name" class="input" type="text" maxlength="40" placeholder="Ваше имя (необязательно)" style="margin-bottom:8px; padding:10px 13px; font-size:14px;" />
+      <input id="fb-contact" class="input" type="text" maxlength="80" placeholder="Telegram / email для ответа (необязательно)" style="margin-bottom:8px; padding:10px 13px; font-size:14px;" />
+      <textarea id="fb-message" class="input fb-textarea" maxlength="1000" placeholder="Что понравилось? Что улучшить или добавить?"></textarea>
+      <div id="fb-error" class="error-msg" style="margin-top:8px;"></div>
+
+      <div class="fb-actions">
+        <button id="btn-fb-submit" class="btn btn-gold full" type="button">
+          <span data-icon="check" data-size="16"></span>
+          <span id="btn-fb-submit-label">Отправить</span>
+        </button>
+        <button id="btn-fb-export" class="btn btn-ghost full" type="button" style="display:none; font-size:12.5px; padding:8px 12px;">
+          <span data-icon="copy" data-size="14"></span>
+          <span>Скачать сохранённые отзывы (JSON)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.location.protocol === 'file:') {
+      var err = document.getElementById('entry-error');
+      if (err) {
+        err.innerHTML = 'Игра открыта напрямую как файл (<code>file://</code>), поэтому браузер блокирует скрипты и кнопки не реагируют.<br/>Открой её по адресу <strong>http://127.0.0.1:8765/</strong> (или запусти файл <strong>start-local.bat</strong> в папке проекта).';
+        err.classList.add('show');
+      }
+    }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
