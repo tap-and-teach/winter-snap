@@ -74,6 +74,58 @@ export function clearSession() {
   }
 }
 
+function toArr(v) {
+  if (Array.isArray(v)) return v;
+  if (v && typeof v === 'object') return Object.values(v);
+  return [];
+}
+
+function normalizeRoom(room) {
+  if (!room) return null;
+  const players = room.players || {};
+  const meta = room.meta || {};
+  meta.settings = {
+    ...DEFAULT_SETTINGS,
+    ...(meta.settings || {}),
+    packIds: toArr(meta.settings?.packIds).length
+      ? toArr(meta.settings.packIds)
+      : DEFAULT_SETTINGS.packIds.slice(),
+  };
+  let state = room.state || null;
+  if (state) {
+    state = {
+      ...state,
+      settings: {
+        ...DEFAULT_SETTINGS,
+        ...(state.settings || {}),
+        packIds: toArr(state.settings?.packIds).length
+          ? toArr(state.settings.packIds)
+          : DEFAULT_SETTINGS.packIds.slice(),
+      },
+      decks: {
+        p1: toArr(state.decks?.p1),
+        p2: toArr(state.decks?.p2),
+      },
+      piles: {
+        p1: toArr(state.piles?.p1),
+        p2: toArr(state.piles?.p2),
+      },
+      stats: {
+        p1: { snaps: 0, falseSnaps: 0, stars: 0, ...(state.stats?.p1 || {}) },
+        p2: { snaps: 0, falseSnaps: 0, stars: 0, ...(state.stats?.p2 || {}) },
+      },
+      penalty: {
+        p1: Number(state.penalty?.p1 || 0),
+        p2: Number(state.penalty?.p2 || 0),
+      },
+      quiz: state.quiz
+        ? { ...state.quiz, options: toArr(state.quiz.options) }
+        : null,
+    };
+  }
+  return { ...room, meta, players, state };
+}
+
 function makeRoomPayload(playerId, playerName) {
   const now = Date.now();
   return {
@@ -186,7 +238,7 @@ async function createFirebaseBackend() {
 
     subscribeRoom(code, onChange) {
       return onValue(ref(db, `rooms/${code}`), (snap) => {
-        onChange(snap.exists() ? snap.val() : null);
+        onChange(snap.exists() ? normalizeRoom(snap.val()) : null);
       });
     },
 
@@ -233,6 +285,17 @@ async function createFirebaseBackend() {
         'meta/status': 'lobby',
         state: null,
         snapClaim: null,
+      });
+    },
+
+    async addBot(code, botName = 'Snowman Bot') {
+      await set(ref(db, `rooms/${code}/players/p2`), {
+        id: 'bot_winter',
+        name: String(botName).trim().slice(0, 24) || 'Snowman Bot',
+        online: true,
+        ready: true,
+        isBot: true,
+        lastSeen: Date.now(),
       });
     },
 

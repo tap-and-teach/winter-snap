@@ -37,16 +37,16 @@ function cloneState(state) {
     },
     turnSlot: state.turnSlot,
     decks: {
-      p1: state.decks.p1.slice(),
-      p2: state.decks.p2.slice(),
+      p1: Array.isArray(state.decks?.p1) ? state.decks.p1.slice() : [],
+      p2: Array.isArray(state.decks?.p2) ? state.decks.p2.slice() : [],
     },
     piles: {
-      p1: state.piles.p1.slice(),
-      p2: state.piles.p2.slice(),
+      p1: Array.isArray(state.piles?.p1) ? state.piles.p1.slice() : [],
+      p2: Array.isArray(state.piles?.p2) ? state.piles.p2.slice() : [],
     },
     stats: {
-      p1: { ...state.stats.p1 },
-      p2: { ...state.stats.p2 },
+      p1: { snaps: 0, falseSnaps: 0, stars: 0, ...(state.stats?.p1 || {}) },
+      p2: { snaps: 0, falseSnaps: 0, stars: 0, ...(state.stats?.p2 || {}) },
     },
     quiz: state.quiz
       ? { ...state.quiz, options: (state.quiz.options || []).slice() }
@@ -199,8 +199,8 @@ export function createInitialState(settings, allCards, rng = Math.random) {
 }
 
 export function getTopCards(state) {
-  const p1Pile = state.piles.p1 || [];
-  const p2Pile = state.piles.p2 || [];
+  const p1Pile = state.piles?.p1 || [];
+  const p2Pile = state.piles?.p2 || [];
   return {
     p1: p1Pile.length > 0 ? p1Pile[p1Pile.length - 1] : null,
     p2: p2Pile.length > 0 ? p2Pile[p2Pile.length - 1] : null,
@@ -224,8 +224,8 @@ export function shouldTriggerQuiz(state, matchedCard) {
 }
 
 export function checkWinner(state) {
-  const p1Total = state.decks.p1.length + state.piles.p1.length;
-  const p2Total = state.decks.p2.length + state.piles.p2.length;
+  const p1Total = (state.decks?.p1 || []).length + (state.piles?.p1 || []).length;
+  const p2Total = (state.decks?.p2 || []).length + (state.piles?.p2 || []).length;
   if (p1Total === 0 && p2Total > 0) return 'p2';
   if (p2Total === 0 && p1Total > 0) return 'p1';
   return null;

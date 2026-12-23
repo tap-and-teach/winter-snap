@@ -350,7 +350,7 @@ function renderLobby(room) {
 
   $('lobby-code').textContent = appState.roomCode;
   $('btn-add-bot').style.display =
-    appState.backend.mode === 'demo' && host && !players.p2 ? '' : 'none';
+    typeof appState.backend.addBot === 'function' && host && !players.p2 ? '' : 'none';
 
   ['p1', 'p2'].forEach((s) => {
     const p = players[s];
@@ -431,7 +431,7 @@ function renderLobby(room) {
     $('lobby-note').textContent =
       appState.backend.mode === 'demo'
         ? 'Демо-режим: скопируй ссылку во 2-ю вкладку браузера или нажми «С ботом» сверху.'
-        : 'Отправь ссылку-приглашение или код комнаты ученику.';
+        : 'Отправь ссылку-приглашение ученику или нажми «С ботом», чтобы потренироваться одному.';
   } else {
     startBtn.innerHTML = `${icon('play', 17)}<span>Начать игру</span>`;
     $('lobby-note').textContent = '';
@@ -806,8 +806,8 @@ function renderFinish(room) {
 
   const p1 = players.p1 || { name: 'Player 1' };
   const p2 = players.p2 || { name: 'Player 2' };
-  const p1Cards = state.decks.p1.length + state.piles.p1.length;
-  const p2Cards = state.decks.p2.length + state.piles.p2.length;
+  const p1Cards = (state.decks?.p1 || []).length + (state.piles?.p1 || []).length;
+  const p2Cards = (state.decks?.p2 || []).length + (state.piles?.p2 || []).length;
 
   if (state.winner === 'draw') {
     $('finish-title').textContent = "It's a Draw!";
@@ -840,7 +840,7 @@ function renderFinish(room) {
 
 function maybeScheduleBot(room) {
   clearTimeout(appState.botTimer);
-  if (!isHost() || appState.backend.mode !== 'demo') return;
+  if (!isHost()) return;
   const bot = room.players?.p2;
   const state = room.state;
   if (!bot?.isBot || !state || state.winner) return;
