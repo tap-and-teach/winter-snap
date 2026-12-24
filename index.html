@@ -77,7 +77,7 @@
           Выбери праздничный персонаж, создай комнату или зайди по коду!
         </p>
 
-        <label class="field-label" for="input-name">Игровой персонаж (анонимно)</label>
+        <label class="field-label" for="input-name">Игровой персонаж</label>
         <div class="row">
           <input id="input-name" class="input" type="text" maxlength="24" readonly aria-label="Игровой персонаж" autocomplete="off" style="cursor:pointer; font-weight:700; color:var(--gold-bright);" />
           <button id="btn-rand-alias" class="btn btn-ghost" type="button" title="Выбрать другой персонаж" style="flex-shrink:0; padding:0 16px;">
@@ -85,7 +85,6 @@
             <span>Другой</span>
           </button>
         </div>
-        <p class="hint-note" style="margin:6px 0 0; text-align:left;">Без регистрации и личных данных — используются только случайные игровые псевдонимы.</p>
 
         <div style="margin-top: 16px;">
           <button id="btn-create" class="btn btn-gold full" type="button">
@@ -412,7 +411,6 @@
         <button type="button" class="fb-star active" data-fb-star="5"><span data-icon="starFill" data-size="22"></span></button>
       </div>
 
-      <p id="fb-privacy" class="hint-note" style="margin:0 0 10px; text-align:center; color:var(--gold-bright); opacity:0.85;">Полностью анонимно: не указывайте имена, телефоны, почту или соцсети.</p>
       <textarea id="fb-message" class="input fb-textarea" maxlength="1000" placeholder="Опишите идею или ошибку (без личных данных)"></textarea>
       <div id="fb-error" class="error-msg" style="margin-top:8px;"></div>
 
