@@ -204,9 +204,18 @@ function showScreen(name) {
   updateTopbarLocale(name);
 }
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function showToast(text, tone = 'info', ms = 2200, iconName = null) {
   const el = $('toast');
-  el.innerHTML = `${iconName ? icon(iconName, 16) : ''}<span>${text}</span>`;
+  el.innerHTML = `${iconName ? icon(iconName, 16) : ''}<span>${escapeHtml(text)}</span>`;
   el.className = `toast show ${tone}`;
   clearTimeout(appState.toastTimer);
   appState.toastTimer = setTimeout(() => {
@@ -384,7 +393,7 @@ function renderLobby(room) {
     slotEl.classList.toggle('filled', Boolean(p));
     dotEl.classList.toggle('online', Boolean(p && p.online));
     if (p) {
-      nameEl.innerHTML = `${p.name}${p.isBot ? ` ${icon('bot', 15)}` : ''}${s === appState.slot ? ' (вы)' : ''}`;
+      nameEl.innerHTML = `${escapeHtml(p.name)}${p.isBot ? ` ${icon('bot', 15)}` : ''}${s === appState.slot ? ' (вы)' : ''}`;
     } else {
       nameEl.textContent = s === 'p1' ? 'Ожидание…' : 'Ждём соперника…';
     }
@@ -537,7 +546,7 @@ function renderGame(room) {
   $('me-avatar').textContent = (mePlayer.name[0] || 'Y').toUpperCase();
   $('me-stats').innerHTML = `Cards: ${meDeck.length + mePile.length} • SNAP: ${meStats.snaps}${isStudy ? ` • ${icon('starFill', 12)} ${meStats.stars}` : ''}`;
 
-  $('opp-name').innerHTML = `${oppPlayer.name}${oppPlayer.isBot ? ` ${icon('bot', 14)}` : ''}${oppPlayer.online === false ? ' (offline)' : ''}`;
+  $('opp-name').innerHTML = `${escapeHtml(oppPlayer.name)}${oppPlayer.isBot ? ` ${icon('bot', 14)}` : ''}${oppPlayer.online === false ? ' (offline)' : ''}`;
   $('opp-avatar').textContent = (oppPlayer.name[0] || 'O').toUpperCase();
   $('opp-stats').innerHTML = `Cards: ${oppDeck.length + oppPile.length} • SNAP: ${oppStats.snaps}${isStudy ? ` • ${icon('starFill', 12)} ${oppStats.stars}` : ''}`;
 
@@ -564,7 +573,7 @@ function renderGame(room) {
     turnPill.innerHTML = `${icon('sparkle', 13)}<span>Your turn!</span>`;
     turnPill.className = 'turn-pill';
   } else {
-    turnPill.innerHTML = `${icon('clock', 13)}<span>${oppPlayer.name}'s turn</span>`;
+    turnPill.innerHTML = `${icon('clock', 13)}<span>${escapeHtml(oppPlayer.name)}'s turn</span>`;
     turnPill.className = 'turn-pill waiting';
   }
 
@@ -658,7 +667,7 @@ function renderQuiz(state, players) {
   overlay.classList.add('active');
 
   const winnerName = players[quiz.claimedBy]?.name || 'Player';
-  $('quiz-winner-badge').innerHTML = `${icon('snapCrest', 14)}<span>${winnerName} snapped first!</span>`;
+  $('quiz-winner-badge').innerHTML = `${icon('snapCrest', 14)}<span>${escapeHtml(winnerName)} snapped first!</span>`;
   // Иллюстрацию в проверке перевода показываем ТОЛЬКО в режиме «Слова с картинками» и только если есть настоящее фото (без SVG-заглушек!)
   const quizArtEl = $('quiz-art');
   const showQuizPhoto = state.settings?.cardView === 'word-image' && quiz.card?.cardType === 'image' && Boolean(quiz.card?.hasImage);
