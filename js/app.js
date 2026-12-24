@@ -1177,10 +1177,6 @@ async function boot() {
   function openFeedbackModal() {
     $('fb-title').textContent = 'Оставить фидбэк';
     $('fb-sub').textContent = 'Поделитесь впечатлением, предложите новую тему или опишите ошибку, если заметили её!';
-    const privEl = $('fb-privacy');
-    if (privEl) {
-      privEl.textContent = 'Полностью анонимно: не указывайте имена, телефоны, почту или соцсети.';
-    }
     $('fb-message').placeholder = 'Опишите идею или ошибку (без личных данных)';
     $('btn-fb-submit-label').textContent = 'Отправить';
     $('fb-error').classList.remove('show');
