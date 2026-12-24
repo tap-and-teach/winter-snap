@@ -25,7 +25,25 @@
     "feedback": {
       ".read": false,
       "$entry": {
-        ".write": "newData.hasChildren(['message', 'ts'])"
+        ".write": "newData.hasChildren(['type', 'rating', 'message', 'ts'])",
+        "type": {
+          ".validate": "newData.isString() && (newData.val() === 'idea' || newData.val() === 'review' || newData.val() === 'bug')"
+        },
+        "rating": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+        },
+        "message": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 1000"
+        },
+        "screen": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }
