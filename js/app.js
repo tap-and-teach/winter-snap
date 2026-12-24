@@ -1002,13 +1002,7 @@ async function boot() {
   hydrateStaticIcons();
   initAtmosphere();
 
-  appState.backend = await createBackend();
-  const isDemo = appState.backend.mode === 'demo';
-  updateTopbarLocale('entry');
-  $('mode-hint').textContent = isDemo
-    ? 'Сейчас включён встроенный демо-режим: можно играть с ботом или в двух вкладках этого браузера. Как подключить общий онлайн через Firebase — написано в README.md.'
-    : 'Онлайн подключён через Firebase: отправь ссылку-приглашение ученику или коллеге!';
-
+  // Сначала мгновенно инициализируем UI, персонажа и звук — до сетевого подключения Firebase!
   const savedAlias = loadSavedName();
   $('input-name').value = WINTER_ALIASES.includes(savedAlias) ? savedAlias : pickRandomAlias();
   saveName($('input-name').value);
@@ -1020,15 +1014,27 @@ async function boot() {
   };
   if (randBtn) randBtn.onclick = rollAlias;
   $('input-name').onclick = rollAlias;
+
   const urlCode = new URLSearchParams(window.location.search).get('room');
   if (urlCode) {
     $('input-code').value = urlCode.toUpperCase().slice(0, 6);
   }
 
+  updateMuteBtn();
   $('btn-mute').onclick = () => {
     setMuted(!isMuted());
     updateMuteBtn();
   };
+
+  $('backend-badge').textContent = 'Подключение…';
+  appState.backend = await createBackend();
+  const isDemo = appState.backend.mode === 'demo';
+  updateTopbarLocale('entry');
+  $('mode-hint').textContent = isDemo
+    ? (appState.backend.fallbackReason
+        ? 'Не удалось подключиться к онлайн-базе (возможно, блокировщик или сеть). Включён локальный режим с ботом.'
+        : 'Сейчас включён встроенный демо-режим: можно играть с ботом или в двух вкладках этого браузера.')
+    : 'Онлайн подключён через Firebase: отправь ссылку-приглашение ученику или коллеге!';
 
   $('btn-create').onclick = async () => {
     showEntryError('');
@@ -1284,4 +1290,7 @@ async function boot() {
   }
 }
 
-boot();
+boot().catch((err) => {
+  console.error('Boot error:', err);
+  showEntryError('Ошибка запуска. Обновите страницу (Ctrl+Shift+R).');
+});

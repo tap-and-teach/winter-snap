@@ -518,7 +518,20 @@ function createDemoBackend() {
 
 export async function createBackend() {
   if (isFirebaseConfigured()) {
-    return createFirebaseBackend();
+    try {
+      const fb = await Promise.race([
+        createFirebaseBackend(),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('firebase-timeout')), 6500)
+        ),
+      ]);
+      return fb;
+    } catch (err) {
+      console.warn('Firebase unavailable, falling back to local demo mode:', err);
+      const demo = createDemoBackend();
+      demo.fallbackReason = String(err?.message || 'network');
+      return demo;
+    }
   }
   return createDemoBackend();
 }
