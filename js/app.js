@@ -1175,21 +1175,14 @@ async function boot() {
   }
 
   function openFeedbackModal() {
-    const en = isEnglishScreen(appState.currentScreen);
-    $('fb-title').textContent = en ? 'Send Feedback' : 'Оставить фидбэк';
-    $('fb-sub').textContent = en
-      ? 'Share a review, report a bug, or suggest new holiday packs & lesson ideas!'
-      : 'Поделитесь впечатлением, найдите ошибку или предложите новую тему / механику для уроков!';
+    $('fb-title').textContent = 'Оставить фидбэк';
+    $('fb-sub').textContent = 'Поделитесь впечатлением, предложите новую тему или опишите ошибку, если заметили её!';
     const privEl = $('fb-privacy');
     if (privEl) {
-      privEl.textContent = en
-        ? '100% anonymous: do not enter names, emails, phone numbers, or social handles.'
-        : 'Полностью анонимно: не указывайте имена, телефоны, почту или соцсети.';
+      privEl.textContent = 'Полностью анонимно: не указывайте имена, телефоны, почту или соцсети.';
     }
-    $('fb-message').placeholder = en
-      ? 'Describe your idea or issue (no personal data)'
-      : 'Опишите идею или ошибку (без личных данных)';
-    $('btn-fb-submit-label').textContent = en ? 'Send' : 'Отправить';
+    $('fb-message').placeholder = 'Опишите идею или ошибку (без личных данных)';
+    $('btn-fb-submit-label').textContent = 'Отправить';
     $('fb-error').classList.remove('show');
     $('fb-error').textContent = '';
     syncFbStars();
@@ -1226,9 +1219,8 @@ async function boot() {
 
   $('btn-fb-submit').onclick = async () => {
     const message = $('fb-message').value.trim();
-    const en = isEnglishScreen(appState.currentScreen);
     if (message.length < 3) {
-      $('fb-error').textContent = en ? 'Please write a short message first.' : 'Пожалуйста, напишите пару слов.';
+      $('fb-error').textContent = 'Пожалуйста, напишите пару слов.';
       $('fb-error').classList.add('show');
       $('fb-message').focus();
       return;
@@ -1247,14 +1239,14 @@ async function boot() {
       closeFeedbackModal();
       showToast(
         res.local
-          ? (en ? 'Saved locally (connect Firebase to collect online).' : 'Спасибо! Отзыв сохранён локально (в демо-режиме).')
-          : (en ? 'Thank you for your feedback!' : 'Спасибо за отзыв! Он успешно отправлен.'),
+          ? 'Спасибо! Отзыв сохранён локально (в демо-режиме).'
+          : 'Спасибо за отзыв! Он успешно отправлен.',
         'success',
         2800,
         'check'
       );
     } catch {
-      $('fb-error').textContent = en ? 'Could not send feedback. Please try again.' : 'Не удалось отправить отзыв. Попробуйте ещё раз.';
+      $('fb-error').textContent = 'Не удалось отправить отзыв. Попробуйте ещё раз.';
       $('fb-error').classList.add('show');
     }
   };
