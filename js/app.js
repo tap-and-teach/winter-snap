@@ -48,6 +48,30 @@ const screens = {
   finish: $('screen-finish'),
 };
 
+const WINTER_ALIASES = [
+  'Snow Owl',
+  'Frosty Fox',
+  'Cozy Elf',
+  'Winter Star',
+  'Silver Deer',
+  'Hot Cocoa',
+  'Magic Hat',
+  'Golden Key',
+  'Gingerbread',
+  'Velvet Sled',
+  'Jingle Bell',
+  'Pine Cone',
+  'Polar Bear',
+  'Red Scarf',
+  'Candy Cane',
+  'Sugar Plum',
+];
+
+function pickRandomAlias(exclude = '') {
+  const pool = WINTER_ALIASES.filter((a) => a !== exclude);
+  return pool[Math.floor(Math.random() * pool.length)] || WINTER_ALIASES[0];
+}
+
 const appState = {
   backend: null,
   roomCode: null,
@@ -985,7 +1009,17 @@ async function boot() {
     ? 'Сейчас включён встроенный демо-режим: можно играть с ботом или в двух вкладках этого браузера. Как подключить общий онлайн через Firebase — написано в README.md.'
     : 'Онлайн подключён через Firebase: отправь ссылку-приглашение ученику или коллеге!';
 
-  $('input-name').value = loadSavedName();
+  const savedAlias = loadSavedName();
+  $('input-name').value = WINTER_ALIASES.includes(savedAlias) ? savedAlias : pickRandomAlias();
+  saveName($('input-name').value);
+  const randBtn = $('btn-rand-alias');
+  const rollAlias = () => {
+    const next = pickRandomAlias($('input-name').value);
+    $('input-name').value = next;
+    saveName(next);
+  };
+  if (randBtn) randBtn.onclick = rollAlias;
+  $('input-name').onclick = rollAlias;
   const urlCode = new URLSearchParams(window.location.search).get('room');
   if (urlCode) {
     $('input-code').value = urlCode.toUpperCase().slice(0, 6);
@@ -998,12 +1032,10 @@ async function boot() {
 
   $('btn-create').onclick = async () => {
     showEntryError('');
-    const name = $('input-name').value.trim();
-    if (!name) {
-      showEntryError('Пожалуйста, введи своё имя.');
-      $('input-name').focus();
-      return;
-    }
+    const name = WINTER_ALIASES.includes($('input-name').value.trim())
+      ? $('input-name').value.trim()
+      : pickRandomAlias();
+    $('input-name').value = name;
     saveName(name);
     try {
       const { code, slot } = await appState.backend.createRoom(name);
@@ -1015,13 +1047,11 @@ async function boot() {
 
   $('btn-join').onclick = async () => {
     showEntryError('');
-    const name = $('input-name').value.trim();
+    const name = WINTER_ALIASES.includes($('input-name').value.trim())
+      ? $('input-name').value.trim()
+      : pickRandomAlias();
+    $('input-name').value = name;
     const code = $('input-code').value.trim().toUpperCase();
-    if (!name) {
-      showEntryError('Пожалуйста, введи своё имя.');
-      $('input-name').focus();
-      return;
-    }
     if (code.length < 4) {
       showEntryError('Введи 4-значный код комнаты.');
       $('input-code').focus();
@@ -1150,8 +1180,16 @@ async function boot() {
     $('fb-sub').textContent = en
       ? 'Share a review, report a bug, or suggest new holiday packs & lesson ideas!'
       : 'Поделитесь впечатлением, найдите ошибку или предложите новую тему / механику для уроков!';
+    const privEl = $('fb-privacy');
+    if (privEl) {
+      privEl.textContent = en
+        ? '100% anonymous: do not enter names, emails, phone numbers, or social handles.'
+        : 'Полностью анонимно: не указывайте имена, телефоны, почту или соцсети.';
+    }
+    $('fb-message').placeholder = en
+      ? 'Describe your idea or issue (no personal data)'
+      : 'Опишите идею или ошибку (без личных данных)';
     $('btn-fb-submit-label').textContent = en ? 'Send' : 'Отправить';
-    $('fb-name').value = $('fb-name').value || $('input-name').value.trim() || loadSavedName();
     $('fb-error').classList.remove('show');
     $('fb-error').textContent = '';
     syncFbStars();
@@ -1199,8 +1237,6 @@ async function boot() {
     const entry = {
       type: fbType,
       rating: fbRating,
-      name: $('fb-name').value.trim().slice(0, 40) || 'Anonymous',
-      contact: $('fb-contact').value.trim().slice(0, 80),
       message: message.slice(0, 1000),
       screen: appState.currentScreen,
     };

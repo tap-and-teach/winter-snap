@@ -192,7 +192,7 @@ async function createFirebaseBackend() {
     playerId,
 
     async createRoom(rawName) {
-      const playerName = rawName.trim().slice(0, 24) || 'Учитель';
+      const playerName = rawName.trim().slice(0, 24) || 'Player 1';
       let code = generateRoomCode();
       for (let i = 0; i < 6; i += 1) {
         const snap = await get(ref(db, `rooms/${code}/meta`));
@@ -207,7 +207,7 @@ async function createFirebaseBackend() {
 
     async joinRoom(rawCode, rawName) {
       const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const playerName = rawName.trim().slice(0, 24) || 'Ученик';
+      const playerName = rawName.trim().slice(0, 24) || 'Player 2';
       if (code.length < 4) throw new Error('Введите код комнаты (4 символа).');
 
       const roomRef = ref(db, `rooms/${code}`);
@@ -385,7 +385,7 @@ function createDemoBackend() {
     playerId,
 
     async createRoom(rawName) {
-      const playerName = rawName.trim().slice(0, 24) || 'Учитель';
+      const playerName = rawName.trim().slice(0, 24) || 'Player 1';
       const code = generateRoomCode();
       writeRoom(code, makeRoomPayload(playerId, playerName));
       saveSession({ roomCode: code, playerName, slot: 'p1' });
@@ -409,7 +409,7 @@ function createDemoBackend() {
 
     async joinRoom(rawCode, rawName) {
       const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const playerName = rawName.trim().slice(0, 24) || 'Ученик';
+      const playerName = rawName.trim().slice(0, 24) || 'Player 2';
       if (code.length < 4) throw new Error('Введите код комнаты (4 символа).');
 
       const room = readRoom(code);
