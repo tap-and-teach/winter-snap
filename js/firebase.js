@@ -155,8 +155,8 @@ function makeRoomPayload(playerId, playerName) {
 // =========================================================
 async function createFirebaseBackend() {
   const [appMod, dbMod] = await Promise.all([
-    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
-    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js'),
+    import('./vendor/firebase-app.js'),
+    import('./vendor/firebase-database.js'),
   ]);
 
   const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
